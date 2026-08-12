@@ -67,6 +67,8 @@ class App {
   constructor() {
     this._getPosition();
 
+    this._getLocalStorage()
+
     form.addEventListener('submit', this._newWorkout.bind(this));
     inputType.addEventListener('change', this._toggleElevationField);
 
@@ -84,7 +86,6 @@ class App {
   _loadMap(position) {
     const { latitude, longitude } = position.coords;
 
-    console.log(`https://www.google.com/maps/@${latitude},${longitude},15z`);
 
     const coords = [latitude, longitude];
 
@@ -96,6 +97,8 @@ class App {
     }).addTo(this.#map);
 
     this.#map.on('click', this._showForm.bind(this));
+
+    this.#workouts.forEach(work => this._renderWorkoutMarker(work));
   }
 
   _showForm(mapEv) {
@@ -168,7 +171,6 @@ class App {
       workout = new Cycling([lat, lng], distance, duration, elevation);
     }
     this.#workouts.push(workout);
-    console.log(workout);
 
     // Render WorkOut on map as a marker
     this._renderWorkoutMarker(workout);
@@ -176,7 +178,11 @@ class App {
     // Render Workout On a list
     this._renderWorkout(workout);
 
+    // Hide + clear the forms
     this._hideForm();
+
+    // Store data in localStorage
+    this._setLocalStorage();
   }
 
   _renderWorkoutMarker(workout) {
@@ -264,7 +270,20 @@ class App {
       animate: true,
       pan: { duration: 1 },
     });
-  };
+  }
+
+  _setLocalStorage() {
+    localStorage.setItem('workouts', JSON.stringify(this.#workouts));
+  }
+
+  _getLocalStorage() {
+    const data = JSON.parse(localStorage.getItem('workouts'));
+
+    if (!data) return;
+    this.#workouts = data;
+
+    this.#workouts.forEach(work => this._renderWorkout(work));
+  }
 }
 
 const app = new App();
