@@ -19,38 +19,40 @@ class Workout {
     this.coords = coords;
     this.distance = distance;
     this.duration = duration;
-  };
-};
+  }
+}
 
 class Runnig extends Workout {
+  type = 'running';
   constructor(coords, distance, duration, cadence) {
     super(coords, distance, duration);
     this.cadence = cadence;
     this.calcPace();
-  };
+  }
 
   calcPace() {
     this.pace = this.duration / this.distance;
-    return this.pace
+    return this.pace;
   }
-};
+}
 
 class Cycling extends Runnig {
-  constructor(coords, distance, duration, cadence, elevationGain) {
-    super(coords, distance, duration, cadence);
+  type = 'cycling'
+  constructor(coords, distance, duration, elevationGain) {
+    super(coords, distance, duration);
     this.elevationGain = elevationGain;
     this.calcSpeed();
-  };
+  }
 
   calcSpeed() {
     this.speed = this.distance / (this.duration / 60);
-    return this.speed
+    return this.speed;
   }
-};
-
+}
 
 // APPLICATION ARCHITEHCTURE
 class App {
+  #workouts = [];
   #map;
   #mapEvent;
   constructor() {
@@ -82,11 +84,11 @@ class App {
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(this.#map);
 
-   this.#map.on('click', this._showForm.bind(this));
+    this.#map.on('click', this._showForm.bind(this));
   }
 
   _showForm(mapEv) {
-   this.#mapEvent = mapEv;
+    this.#mapEvent = mapEv;
 
     form.classList.remove('hidden');
     inputDistance.focus();
@@ -99,17 +101,63 @@ class App {
   }
 
   _newWorkout(e) {
+    const validInputs = (...inputs) =>
+      inputs.every(inp => Number.isFinite(inp));
+
+    const allPositives = (...inputs) => inputs.every(inp => inp > 0);
+
     e.preventDefault();
+
+    // Get data from forms
+    const type = inputType.value;
+    const distance = +inputDistance.value;
+    const duration = +inputDuration.value;
+    const { lat, lng } = this.#mapEvent.latlng;
+    let workout;
+
+    // If workout Runnig, create runnig Object
+
+    if (type === 'running') {
+      const cadence = +inputCadence.value;
+
+      // check if value is valid
+      if (
+        !validInputs(distance, duration, cadence) ||
+        !allPositives(distance, duration, cadence)
+      )
+        return alert('Inputs have to be possitive numbers.');
+
+      workout = new Runnig([lat, lng], distance, duration, cadence);
+    }
+
+    // If Workout Cycling, create Cycling Object
+
+    if (type === 'cycling') {
+      const elevation = +inputElevation.value;
+      if (
+        !validInputs(distance, duration, elevation) ||
+        !allPositives(distance, duration)
+      )
+        return alert('Inputs have to be possitive numbers.');
+
+      workout = new Cycling([lat, lng], distance, duration, elevation);
+    }
+    this.#workouts.push(workout);
+    console.log(workout);
+
+    this.renderWorkoutMarker(workout)
 
     inputDistance.value =
       inputDuration.value =
       inputCadence.value =
       inputElevation.value =
         '';
+  };
 
-    const { lat, lng } = this.#mapEvent.latlng;
 
-    L.marker([lat, lng])
+  renderWorkoutMarker(workout) {
+
+    L.marker(workout.coords)
       .addTo(this.#map)
       .bindPopup(
         L.popup({
@@ -117,8 +165,8 @@ class App {
           minWidth: 100,
           autoClose: false,
           closeOnClick: false,
-          className: 'running-popup',
-        }),
+          className: `${workout.type}-popup`
+        })
       )
       .setPopupContent('workout')
       .openPopup();
