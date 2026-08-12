@@ -43,7 +43,7 @@ class Runnig extends Workout {
   }
 }
 
-class Cycling extends Runnig {
+class Cycling extends Workout {
   type = 'cycling';
   constructor(coords, distance, duration, elevationGain) {
     super(coords, distance, duration);
@@ -62,12 +62,15 @@ class Cycling extends Runnig {
 class App {
   #workouts = [];
   #map;
+  #mapZoomLevel;
   #mapEvent;
   constructor() {
     this._getPosition();
 
     form.addEventListener('submit', this._newWorkout.bind(this));
     inputType.addEventListener('change', this._toggleElevationField);
+
+    containerWorkouts.addEventListener('click', this._moveTOPopup.bind(this));
   }
 
   _getPosition() {
@@ -113,8 +116,8 @@ class App {
     form.style.display = 'none';
     form.classList.add('hidden');
 
-    setTimeout(() => form.style.display = 'grid', 1000);
-  };
+    setTimeout(() => (form.style.display = 'grid'), 1000);
+  }
 
   _toggleElevationField() {
     inputElevation.closest('.form__row').classList.toggle('form__row--hidden');
@@ -173,7 +176,7 @@ class App {
     // Render Workout On a list
     this._renderWorkout(workout);
 
-    this._hideForm()
+    this._hideForm();
   }
 
   _renderWorkoutMarker(workout) {
@@ -188,7 +191,9 @@ class App {
           className: `${workout.type}-popup`,
         }),
       )
-    .setPopupContent(`${workout.type === 'running' ? '🏃‍♂️' : '🚴‍♀️'} ${workout.description}`)
+      .setPopupContent(
+        `${workout.type === 'running' ? '🏃‍♂️' : '🚴‍♀️'} ${workout.description}`,
+      )
       .openPopup();
   }
 
@@ -244,7 +249,22 @@ class App {
     }
 
     form.insertAdjacentHTML('afterend', html);
+  }
+
+  _moveTOPopup(e) {
+    const WorkoutEl = e.target.closest('.workout');
+
+    if (!WorkoutEl) return;
+
+    const workout = this.#workouts.find(
+      work => work.id === WorkoutEl.dataset.id,
+    );
+
+    this.#map.setView(workout.coords, this.#mapZoomLevel, {
+      animate: true,
+      pan: { duration: 1 },
+    });
   };
-};
+}
 
 const app = new App();
